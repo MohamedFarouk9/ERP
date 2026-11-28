@@ -1,143 +1,412 @@
 ﻿@extends('admin.layouts.app')
-@section('title', __('Sales Analytics'))
+@section('title', __('Sales Dashboard'))
+
+@push('styles')
+<style>
+    .sls-card {
+        border-radius: 12px;
+        border: 1px solid rgba(148, 163, 184, 0.16);
+        overflow: hidden;
+    }
+    .sls-icon-box {
+        width: 40px;
+        height: 40px;
+        border-radius: 10px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 20px;
+        color: #fff;
+        flex-shrink: 0;
+    }
+    .sls-avatar {
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 12px;
+        font-weight: 700;
+        color: #fff;
+        flex-shrink: 0;
+    }
+    .sls-tile-icon {
+        width: 34px;
+        height: 34px;
+        border-radius: 8px;
+        background: rgba(148, 163, 184, 0.12);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 16px;
+        flex-shrink: 0;
+    }
+    .sls-list-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 10px 0;
+        border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+    }
+    .sls-list-row:last-child { border-bottom: 0; padding-bottom: 0; }
+    .sls-list-row:first-child { padding-top: 2px; }
+    .sls-region-banner {
+        border-radius: 10px;
+        background: linear-gradient(135deg, #0ea572 0%, #059669 100%);
+        color: #fff;
+        padding: 16px 18px;
+    }
+    .sls-soft-emerald { background: rgba(14, 165, 114, 0.16); color: #10b981; }
+    .sls-soft-orange { background: rgba(249, 115, 22, 0.16); color: #f97316; }
+    .sls-soft-danger { background: rgba(239, 68, 68, 0.16); color: #ef4444; }
+    .sls-soft-blue { background: rgba(59, 130, 246, 0.16); color: #3b82f6; }
+    .sls-year-pill {
+        font-size: 12px;
+        padding: 4px 10px;
+        border-radius: 8px;
+        border: 1px solid rgba(148, 163, 184, 0.22);
+    }
+    @media print {
+        .d-print-none { display: none !important; }
+    }
+</style>
+@endpush
 
 @section('content')
 <div class="page-wrapper">
     <div class="page-content">
-        <div class="d-flex align-items-center justify-content-between mb-4">
-            <div>
-                <h4 class="mb-0">{{ __('Sales & Billing Analytics') }}</h4>
-            </div>
-            <div class="d-flex gap-2">
-                <a href="{{ route('admin.orders.index') }}" class="btn btn-sm btn-outline-primary">{{ __('Sales Orders') }}</a>
-                <a href="{{ route('admin.invoices.index') }}" class="btn btn-sm btn-primary">{{ __('Invoices') }}</a>
-            </div>
-        </div>
-
-        <div class="row row-cols-1 row-cols-md-2 row-cols-xl-4">
-            <div class="col">
-                <div class="card radius-10">
-                    <div class="card-body">
-                        <div class="d-flex align-items-center">
-                            <div>
-                                <p class="mb-0 text-secondary">{{ __('Sales Orders') }}</p>
-                                <h4 class="my-1">{{ number_format($stats['orders_count']) }}</h4>
-                                <p class="mb-0 font-13 text-primary">{{ number_format($stats['confirmed_orders']) }} {{ __('Confirmed') }}</p>
-                            </div>
-                            <div class="widgets-icons bg-light-primary text-primary ms-auto"><i class='bx bxs-cart'></i></div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <div class="col">
-                <div class="card radius-10">
-                    <div class="card-body">
-                        <div class="d-flex align-items-center">
-                            <div>
-                                <p class="mb-0 text-secondary">{{ __('Invoiced Revenue') }}</p>
-                                <h4 class="my-1 text-success">${{ number_format($stats['invoiced_revenue'] / 100, 2) }}</h4>
-                                <p class="mb-0 font-13 text-secondary">{{ number_format($stats['customers_count']) }} {{ __('Clients') }}</p>
-                            </div>
-                            <div class="widgets-icons bg-light-success text-success ms-auto"><i class='bx bxs-receipt'></i></div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <div class="col">
-                <div class="card radius-10">
-                    <div class="card-body">
-                        <div class="d-flex align-items-center">
-                            <div>
-                                <p class="mb-0 text-secondary">{{ __('Unpaid Receivables') }}</p>
-                                <h4 class="my-1 text-warning">${{ number_format($stats['outstanding_receivables'] / 100, 2) }}</h4>
-                            </div>
-                            <div class="widgets-icons bg-light-warning text-warning ms-auto"><i class='bx bx-time-five'></i></div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <div class="col">
-                <div class="card radius-10">
-                    <div class="card-body">
-                        <div class="d-flex align-items-center">
-                            <div>
-                                <p class="mb-0 text-secondary">{{ __('Overdue Invoices') }}</p>
-                                <h4 class="my-1 text-danger">{{ number_format($stats['overdue_invoices']) }}</h4>
-                            </div>
-                            <div class="widgets-icons bg-light-danger text-danger ms-auto"><i class='bx bxs-bell-ring'></i></div>
-                        </div>
-                    </div>
-                </div>
+        <!-- Header -->
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
+            <h4 class="mb-0 fw-bold">{{ __('Sales Dashboard') }}</h4>
+            <div class="d-flex align-items-center gap-2 flex-wrap d-print-none">
+                <form method="GET" action="{{ route('admin.sales.dashboard') }}" class="d-inline-flex">
+                    <select name="year" class="form-select form-select-sm" onchange="this.form.submit()" style="width: 100px;">
+                        @for($y = now()->year + 1; $y >= now()->year - 3; $y--)
+                            <option value="{{ $y }}" {{ $year === $y ? 'selected' : '' }}>{{ $y }}</option>
+                        @endfor
+                    </select>
+                </form>
+                <button type="button" onclick="window.print()" class="btn btn-sm btn-outline-secondary">
+                    <i class="bx bx-download me-1"></i> {{ __('Export') }}
+                </button>
+                <a href="{{ route('admin.invoices.index') }}" class="btn btn-sm btn-primary">
+                    <i class="bx bx-receipt me-1"></i> {{ __('Invoices') }}
+                </a>
             </div>
         </div>
 
-        <!-- Charts -->
-        <div class="row">
+        <!-- Row 1: Revenue Trends | Sales by Region -->
+        <div class="row g-3 mb-3">
             <div class="col-xl-8 d-flex">
-                <div class="card radius-10 w-100">
-                    <div class="card-body">
-                        <h6 class="mb-1">{{ __('Sales Orders') }} &amp; {{ __('Invoiced Revenue') }}</h6>
-                        <div id="salesTrendChart" style="min-height: 300px;"></div>
+                <div class="card sls-card mb-0 w-100">
+                    <div class="card-body d-flex flex-column justify-content-between">
+                        <div class="d-flex align-items-center justify-content-between mb-3">
+                            <h6 class="mb-0 fw-bold">{{ __('Revenue Trends') }}</h6>
+                            <div class="btn-group btn-group-sm" role="group">
+                                <span class="btn btn-outline-secondary disabled">1D</span>
+                                <span class="btn btn-outline-secondary disabled">7D</span>
+                                <span class="btn btn-outline-secondary disabled">1M</span>
+                                <span class="btn btn-secondary active">1Y</span>
+                            </div>
+                        </div>
+                        <div id="salesRevenueTrendsBar" style="min-height: 280px;"></div>
                     </div>
                 </div>
             </div>
+
             <div class="col-xl-4 d-flex">
-                <div class="card radius-10 w-100">
-                    <div class="card-body">
-                        <h6 class="mb-1">{{ __('Invoice Status Breakdown') }}</h6>
-                        <div id="salesInvDonut" class="mt-3" style="min-height: 280px;"></div>
+                <div class="card sls-card mb-0 w-100">
+                    <div class="card-body d-flex flex-column justify-content-between">
+                        <div class="d-flex align-items-center justify-content-between mb-2">
+                            <h6 class="mb-0 fw-bold">{{ __('Sales by Region') }}</h6>
+                            <span class="sls-year-pill">{{ $year }}</span>
+                        </div>
+
+                        <!-- Clean Stylized World Map SVG -->
+                        <div class="my-2 text-center">
+                            <svg viewBox="0 0 420 200" class="w-100" style="max-height: 175px;" xmlns="http://www.w3.org/2000/svg">
+                                <g fill="#e9e4f5" opacity="0.88">
+                                    <!-- North America -->
+                                    <path d="M40,42 L115,32 L135,55 L118,88 L92,98 L75,112 L62,92 L38,72 Z"/>
+                                    <!-- South America -->
+                                    <path d="M98,118 L128,116 L142,145 L122,184 L106,178 L95,142 Z"/>
+                                    <!-- Europe -->
+                                    <path d="M185,38 L245,32 L255,62 L215,74 L182,66 Z"/>
+                                    <!-- Africa -->
+                                    <path d="M188,78 L238,76 L256,115 L234,166 L208,162 L196,120 L180,104 Z"/>
+                                    <!-- Asia -->
+                                    <path d="M250,34 L360,38 L372,78 L338,108 L292,102 L262,84 Z"/>
+                                    <!-- Australia -->
+                                    <path d="M322,135 L368,132 L374,164 L334,168 Z"/>
+                                </g>
+                                <!-- Active Hub Markers -->
+                                <g>
+                                    <circle cx="92" cy="64" r="9" fill="#a855f7" opacity="0.28"/>
+                                    <circle cx="92" cy="64" r="3.5" fill="#9333ea"/>
+                                    <circle cx="212" cy="66" r="9" fill="#a855f7" opacity="0.28"/>
+                                    <circle cx="212" cy="66" r="3.5" fill="#9333ea"/>
+                                    <circle cx="315" cy="96" r="9" fill="#a855f7" opacity="0.28"/>
+                                    <circle cx="315" cy="96" r="3.5" fill="#9333ea"/>
+                                </g>
+                            </svg>
+                        </div>
+
+                        <!-- Emerald Collection Progress Banner -->
+                        <div class="sls-region-banner">
+                            <div class="d-flex align-items-baseline gap-2 mb-2">
+                                <h4 class="mb-0 fw-bold text-white">${{ number_format($stats['invoiced_revenue'] / 100, 0) }}</h4>
+                                <small style="opacity: 0.9;">{{ __('Total Billed') }}</small>
+                            </div>
+                            <div class="progress mb-2" style="height: 5px; background: rgba(255,255,255,0.25);">
+                                <div class="progress-bar bg-dark" style="width: {{ $stats['collection_pct'] }}%;"></div>
+                            </div>
+                            <div class="d-flex justify-content-between small" style="opacity: 0.9;">
+                                <span>$0</span>
+                                <span>{{ __('Collected') }}: {{ $stats['collection_pct'] }}%</span>
+                                <span>${{ number_format($stats['paid_total'] / 100, 0) }}</span>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
         </div>
 
-        <div class="row">
-            <div class="col-xl-5 d-flex">
-                <div class="card radius-10 w-100">
-                    <div class="card-body">
-                        <h6 class="mb-3">{{ __('Top Customers by Billed Revenue') }}</h6>
-                        <div class="table-responsive">
-                            <table class="table align-middle mb-0 table-hover">
-                                <thead class="table-light">
-                                    <tr><th>{{ __('Customer') }}</th><th>{{ __('Invoices') }}</th><th class="text-end">{{ __('Total') }}</th></tr>
-                                </thead>
-                                <tbody>
-                                    @forelse($topCustomers as $row)
-                                        <tr>
-                                            <td><strong>{{ $row->customer?->name ?? '-' }}</strong></td>
-                                            <td>{{ $row->invoices_count }}</td>
-                                            <td class="text-end fw-bold text-success">${{ number_format($row->total_billed / 100, 2) }}</td>
-                                        </tr>
-                                    @empty
-                                        <tr><td colspan="3" class="text-center text-muted py-3">No customer invoices yet.</td></tr>
-                                    @endforelse
-                                </tbody>
-                            </table>
+        <!-- Row 2: 4 Clean KPI Cards -->
+        <div class="row g-3 mb-3">
+            <div class="col-xl-3 col-md-6">
+                <div class="card sls-card mb-0">
+                    <div class="card-body d-flex align-items-center justify-content-between">
+                        <div>
+                            <div class="small text-secondary mb-1">{{ __('Revenue') }}</div>
+                            <h3 class="mb-0 fw-bold">${{ number_format($stats['invoiced_revenue'] / 100, 0) }}</h3>
                         </div>
+                        <span class="sls-icon-box" style="background: #0ea572;"><i class="bx bx-dollar-circle"></i></span>
                     </div>
                 </div>
             </div>
 
-            <div class="col-xl-7 d-flex">
-                <div class="card radius-10 w-100">
+            <div class="col-xl-3 col-md-6">
+                <div class="card sls-card mb-0">
+                    <div class="card-body d-flex align-items-center justify-content-between">
+                        <div>
+                            <div class="small text-secondary mb-1">{{ __('Open Invoices') }}</div>
+                            <h3 class="mb-0 fw-bold">{{ number_format($stats['open_invoices']) }}</h3>
+                        </div>
+                        <span class="sls-icon-box" style="background: #f97316;"><i class="bx bx-file"></i></span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-xl-3 col-md-6">
+                <div class="card sls-card mb-0">
+                    <div class="card-body d-flex align-items-center justify-content-between">
+                        <div>
+                            <div class="small text-secondary mb-1">{{ __('Open Orders') }}</div>
+                            <h3 class="mb-0 fw-bold">{{ number_format($stats['open_orders']) }}</h3>
+                        </div>
+                        <span class="sls-icon-box" style="background: #0d9488;"><i class="bx bx-cart"></i></span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-xl-3 col-md-6">
+                <div class="card sls-card mb-0">
+                    <div class="card-body d-flex align-items-center justify-content-between">
+                        <div>
+                            <div class="small text-secondary mb-1">{{ __('Customers') }}</div>
+                            <h3 class="mb-0 fw-bold">{{ number_format($stats['customers_count']) }}</h3>
+                        </div>
+                        <span class="sls-icon-box" style="background: #9333ea;"><i class="bx bx-user-plus"></i></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Row 3: Top Customers | Top Selling Products | Recent Transactions -->
+        @php
+            $avatarColors = ['#0ea572', '#f97316', '#9333ea', '#3b82f6', '#ec4899'];
+            $prodIcons = ['bx-mobile-alt', 'bx-laptop', 'bx-headphone', 'bx-shopping-bag', 'bx-cube'];
+        @endphp
+        <div class="row g-3 mb-3">
+            <!-- Top Customers -->
+            <div class="col-xl-4 d-flex">
+                <div class="card sls-card mb-0 w-100">
                     <div class="card-body">
-                        <h6 class="mb-3">Recent Sales Orders</h6>
+                        <div class="d-flex align-items-center justify-content-between mb-3">
+                            <h6 class="mb-0 fw-bold">{{ __('Top Customers') }}</h6>
+                            <a href="{{ route('admin.customers.index') }}" class="btn btn-sm btn-outline-secondary">
+                                {{ __('View All') }} <i class="bx bx-chevron-right"></i>
+                            </a>
+                        </div>
+
+                        @forelse($topCustomers as $idx => $row)
+                            @php
+                                $cName = $row->customer?->name ?? '-';
+                                $initials = strtoupper(substr($cName, 0, 2));
+                            @endphp
+                            <div class="sls-list-row">
+                                <div class="d-flex align-items-center gap-2 min-w-0">
+                                    <span class="sls-avatar" style="background: {{ $avatarColors[$idx % count($avatarColors)] }};">{{ $initials }}</span>
+                                    <div class="text-truncate">
+                                        <div class="fw-semibold small text-truncate">{{ $cName }}</div>
+                                        <div class="text-secondary" style="font-size: 11px;">#{{ $row->customer?->code ?? 'CUS' }}</div>
+                                    </div>
+                                </div>
+                                <div class="text-end">
+                                    <div class="fw-bold small">${{ number_format(((int) $row->total_billed) / 100, 0) }}</div>
+                                    <div class="text-secondary" style="font-size: 11px;">{{ __('Spent') }}</div>
+                                </div>
+                            </div>
+                        @empty
+                            <div class="text-center text-secondary py-4">{{ __('No customer invoices yet.') }}</div>
+                        @endforelse
+                    </div>
+                </div>
+            </div>
+
+            <!-- Top Selling Products -->
+            <div class="col-xl-4 d-flex">
+                <div class="card sls-card mb-0 w-100">
+                    <div class="card-body">
+                        <div class="d-flex align-items-center justify-content-between mb-3">
+                            <h6 class="mb-0 fw-bold">{{ __('Top Selling Products') }}</h6>
+                            @if(Route::has('admin.products.index'))
+                                <a href="{{ route('admin.products.index') }}" class="btn btn-sm btn-outline-secondary">
+                                    {{ __('View All') }} <i class="bx bx-chevron-right"></i>
+                                </a>
+                            @endif
+                        </div>
+
+                        @forelse($topProducts as $idx => $prod)
+                            <div class="sls-list-row">
+                                <div class="d-flex align-items-center gap-2 min-w-0">
+                                    <span class="sls-tile-icon"><i class="bx {{ $prodIcons[$idx % count($prodIcons)] }}"></i></span>
+                                    <div class="text-truncate">
+                                        <div class="fw-semibold small text-truncate">{{ $prod['name'] }}</div>
+                                        <div class="d-flex align-items-center gap-2" style="font-size: 11px;">
+                                            <span class="text-secondary">${{ number_format($prod['price'] / 100, 0) }}</span>
+                                            @if($prod['in_stock'])
+                                                <span class="badge sls-soft-emerald">{{ __('In Stock') }}</span>
+                                            @else
+                                                <span class="badge sls-soft-danger">{{ __('Out of Stock') }}</span>
+                                            @endif
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="text-end">
+                                    <div class="fw-bold small">{{ number_format($prod['qty']) }}</div>
+                                    <div class="text-secondary" style="font-size: 11px;">{{ __('Sales') }}</div>
+                                </div>
+                            </div>
+                        @empty
+                            <div class="text-center text-secondary py-4">{{ __('No products found.') }}</div>
+                        @endforelse
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent Transactions -->
+            <div class="col-xl-4 d-flex">
+                <div class="card sls-card mb-0 w-100">
+                    <div class="card-body">
+                        <div class="d-flex align-items-center justify-content-between mb-3">
+                            <h6 class="mb-0 fw-bold">{{ __('Recent Transactions') }}</h6>
+                            @if(Route::has('admin.payments.index'))
+                                <a href="{{ route('admin.payments.index') }}" class="btn btn-sm btn-outline-secondary">
+                                    {{ __('View All') }} <i class="bx bx-chevron-right"></i>
+                                </a>
+                            @endif
+                        </div>
+
+                        @forelse($recentTransactions as $idx => $tx)
+                            @php
+                                $tName = $tx->customer?->name ?? __('Customer');
+                                $initials = strtoupper(substr($tName, 0, 2));
+                                $txBadge = match ($tx->status) {
+                                    'completed' => ['sls-soft-emerald', __('Paid')],
+                                    'failed', 'refunded' => ['sls-soft-danger', __(ucfirst($tx->status))],
+                                    default => ['sls-soft-orange', __('Pending')],
+                                };
+                            @endphp
+                            <div class="sls-list-row">
+                                <div class="d-flex align-items-center gap-2 min-w-0">
+                                    <span class="sls-avatar" style="background: {{ $avatarColors[$idx % count($avatarColors)] }};">{{ $initials }}</span>
+                                    <div class="text-truncate">
+                                        <div class="fw-semibold small text-truncate">{{ $tName }}</div>
+                                        <div class="d-flex align-items-center gap-1" style="font-size: 11px;">
+                                            <span class="text-secondary">#{{ $tx->payment_number }}</span>
+                                            <span class="badge {{ $txBadge[0] }}">{{ $txBadge[1] }}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="text-end">
+                                    <div class="fw-bold small">${{ number_format(((int) $tx->amount) / 100, 0) }}</div>
+                                    <div class="text-secondary" style="font-size: 11px;">{{ optional($tx->payment_date)->format('d M Y') }}</div>
+                                </div>
+                            </div>
+                        @empty
+                            <div class="text-center text-secondary py-4">{{ __('No payments recorded yet.') }}</div>
+                        @endforelse
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Row 4: Recent Sales Activity Table -->
+        <div class="row g-3">
+            <div class="col-12">
+                <div class="card sls-card mb-0">
+                    <div class="card-body">
+                        <div class="d-flex align-items-center justify-content-between mb-3">
+                            <h6 class="mb-0 fw-bold">{{ __('Recent Sales Activity') }}</h6>
+                            <a href="{{ route('admin.orders.index') }}" class="btn btn-sm btn-outline-secondary">
+                                {{ __('View All') }} <i class="bx bx-chevron-right"></i>
+                            </a>
+                        </div>
                         <div class="table-responsive">
                             <table class="table align-middle mb-0 table-hover">
                                 <thead class="table-light">
-                                    <tr><th>{{ __('Order #') }}</th><th>{{ __('Customer') }}</th><th>{{ __('Date') }}</th><th>{{ __('Total') }}</th><th>{{ __('Status') }}</th></tr>
+                                    <tr>
+                                        <th>{{ __('ID') }}</th>
+                                        <th>{{ __('Type') }}</th>
+                                        <th>{{ __('Customer') }}</th>
+                                        <th class="text-end">{{ __('Amount') }}</th>
+                                        <th>{{ __('Date') }}</th>
+                                        <th class="text-center">{{ __('Status') }}</th>
+                                    </tr>
                                 </thead>
                                 <tbody>
-                                    @forelse($recentOrders as $order)
+                                    @forelse($recentActivity as $idx => $act)
+                                        @php
+                                            $initials = strtoupper(substr($act['customer'], 0, 2));
+                                            $stClass = match ($act['status']) {
+                                                'paid', 'fulfilled', 'confirmed' => 'sls-soft-emerald',
+                                                'issued' => 'sls-soft-blue',
+                                                'overdue', 'cancelled' => 'sls-soft-danger',
+                                                default => 'sls-soft-orange',
+                                            };
+                                        @endphp
                                         <tr>
-                                            <td><strong>{{ $order->order_number }}</strong></td>
-                                            <td>{{ $order->customer?->name ?? '-' }}</td>
-                                            <td>{{ $order->order_date?->format('d M Y') }}</td>
-                                            <td class="fw-bold">${{ number_format($order->total_amount / 100, 2) }}</td>
-                                            <td><span class="badge rounded-pill bg-light-info text-info text-uppercase px-3">{{ $order->status }}</span></td>
+                                            <td class="text-secondary small fw-semibold">#{{ $act['code'] }}</td>
+                                            <td class="text-secondary">{{ __($act['type']) }}</td>
+                                            <td>
+                                                <div class="d-flex align-items-center gap-2">
+                                                    <span class="sls-avatar" style="background: {{ $avatarColors[$idx % count($avatarColors)] }};">{{ $initials }}</span>
+                                                    <span class="fw-semibold">{{ $act['customer'] }}</span>
+                                                </div>
+                                            </td>
+                                            <td class="text-end fw-bold">${{ number_format($act['amount'] / 100, 2) }}</td>
+                                            <td class="text-secondary small">{{ optional($act['date'])->format('d M Y') }}</td>
+                                            <td class="text-center">
+                                                <span class="badge {{ $stClass }} px-3 py-1 text-capitalize">{{ __($act['status']) }}</span>
+                                            </td>
                                         </tr>
                                     @empty
-                                        <tr><td colspan="5" class="text-center text-muted py-3">No sales orders yet.</td></tr>
+                                        <tr>
+                                            <td colspan="6" class="text-center text-secondary py-4">{{ __('No sales activity recorded yet.') }}</td>
+                                        </tr>
                                     @endforelse
                                 </tbody>
                             </table>
@@ -152,33 +421,41 @@
 
 @push('scripts')
 <script>
-document.addEventListener('DOMContentLoaded', function() {
+document.addEventListener('DOMContentLoaded', function () {
     if (typeof ApexCharts === 'undefined') return;
 
-    new ApexCharts(document.querySelector("#salesTrendChart"), {
-        series: [
-            { name: 'Sales Orders ($)', data: @json($chartData['orders_volume']) },
-            { name: 'Invoiced ($)', data: @json($chartData['invoiced_volume']) }
-        ],
-        chart: { type: 'area', height: 300, toolbar: { show: false }, fontFamily: 'Roboto, sans-serif' },
-        colors: ['#843cf7', '#02ba5a'],
-        dataLabels: { enabled: false },
-        stroke: { curve: 'smooth', width: 2.5 },
-        xaxis: { categories: @json($chartData['months']) },
-        yaxis: { labels: { formatter: v => '$' + Number(v).toLocaleString() } }
-    }).render();
+    const isDark = document.documentElement.classList.contains('dark-theme');
+    const labelColor = isDark ? '#94a3b8' : '#64748b';
+    const gridColor = isDark ? 'rgba(148, 163, 184, 0.12)' : 'rgba(15, 23, 42, 0.08)';
+    const months = @json($chartData['months']);
+    const monthlyRevenue = @json($chartData['monthly_revenue']);
 
-    new ApexCharts(document.querySelector("#salesInvDonut"), {
-        series: [
-            {{ $chartData['invoice_statuses']['paid'] }},
-            {{ $chartData['invoice_statuses']['issued'] }},
-            {{ $chartData['invoice_statuses']['overdue'] }},
-            {{ $chartData['invoice_statuses']['draft'] }}
-        ],
-        labels: ['Paid', 'Issued', 'Overdue', 'Draft'],
-        chart: { type: 'donut', height: 280, fontFamily: 'Roboto, sans-serif' },
-        colors: ['#02ba5a', '#14abef', '#f5365c', '#fba540'],
-        legend: { position: 'bottom' }
+    // Highlight peak month in burnt orange, others in warm sand
+    const peakVal = Math.max(...monthlyRevenue, 0);
+    const peakIdx = peakVal > 0 ? monthlyRevenue.indexOf(peakVal) : 5;
+    const barColors = monthlyRevenue.map((_, i) => i === peakIdx ? '#c2410c' : (isDark ? '#d6c8bc' : '#cbd5e1'));
+
+    new ApexCharts(document.querySelector('#salesRevenueTrendsBar'), {
+        series: [{ name: @json(__('Revenue')), data: monthlyRevenue }],
+        chart: { type: 'bar', height: 280, toolbar: { show: false } },
+        colors: barColors,
+        plotOptions: {
+            bar: { distributed: true, borderRadius: 4, columnWidth: '48%' }
+        },
+        dataLabels: { enabled: false },
+        legend: { show: false },
+        grid: { borderColor: gridColor, strokeDashArray: 4 },
+        xaxis: { categories: months, labels: { style: { colors: labelColor } } },
+        yaxis: {
+            labels: {
+                style: { colors: labelColor },
+                formatter: (v) => '$' + Number(v).toLocaleString()
+            }
+        },
+        tooltip: {
+            theme: isDark ? 'dark' : 'light',
+            y: { formatter: (v) => '$' + Number(v).toLocaleString() }
+        }
     }).render();
 });
 </script>
