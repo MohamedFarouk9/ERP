@@ -82,15 +82,23 @@ class SalesDashboardController extends Controller
             ->take(5)
             ->get();
 
-        // Top 5 Selling Products (from sales_order_items, fallback to catalog products)
+        // Top 5 Selling Products (from sales_order_items joined to products, fallback to catalog products)
         $topProducts = SalesOrderItem::query()
-            ->select('product_id', 'sku', 'product_name', DB::raw('SUM(quantity) as qty'), DB::raw('AVG(unit_price) as avg_price'))
-            ->groupBy('product_id', 'sku', 'product_name')
+            ->leftJoin('products', 'sales_order_items.product_id', '=', 'products.id')
+            ->select(
+                'sales_order_items.product_id',
+                DB::raw('COALESCE(products.name, sales_order_items.description) as product_name'),
+                DB::raw('SUM(sales_order_items.quantity) as qty'),
+                DB::raw('AVG(sales_order_items.unit_price) as avg_price')
+            )
+            ->groupBy('sales_order_items.product_id', 'product_name')
             ->orderByDesc('qty')
             ->take(5)
             ->get()
             ->map(function ($row): array {
-                $stockQty = (int) DB::table('stock_levels')->where('product_id', $row->product_id)->sum('quantity_on_hand');
+                $stockQty = $row->product_id
+                    ? (int) DB::table('stock_levels')->where('product_id', $row->product_id)->sum('quantity_on_hand')
+                    : 0;
 
                 return [
                     'name' => $row->product_name,
