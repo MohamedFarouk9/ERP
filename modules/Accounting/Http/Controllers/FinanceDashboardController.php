@@ -37,7 +37,7 @@ class FinanceDashboardController extends Controller
         $netProfit = $totalRevenue - $totalExpenses;
         $pendingInvoices = Invoice::whereIn('status', [Invoice::STATUS_DRAFT, Invoice::STATUS_ISSUED, Invoice::STATUS_OVERDUE])->count();
 
-        $totalBudget = (int) Budget::sum('allocated_amount');
+        $totalBudget = (int) Budget::sum('budget_amount');
         $budgetUtilization = $totalBudget > 0 ? min(100, (int) round(($opExpenses / $totalBudget) * 100)) : 0;
 
         // Monthly Revenue, Expense & Profit Margin (Jan-Dec)

@@ -23,121 +23,133 @@ class CrmDatabaseSeeder extends Seeder
         }
 
         app(TenantContext::class)->set($tenant);
-        $admin = User::where('tenant_id', $tenant->id)->first();
-        $customer = Customer::where('tenant_id', $tenant->id)->first();
+        $tenantId = $tenant->id;
 
-        $lead1 = CrmLead::firstOrCreate(
-            ['tenant_id' => $tenant->id, 'lead_code' => 'LD-2026-001'],
-            [
-                'name' => 'Elena Rostova',
-                'company' => 'Nordic Logistics Group',
-                'email' => 'elena@nordiclogistics.example',
-                'phone' => '+1-555-0142',
-                'source' => 'website',
-                'status' => CrmLead::STATUS_QUALIFIED,
-                'estimated_value' => 1850000,
-                'owner_id' => $admin?->id,
-                'notes' => 'Requested multi-warehouse ERP rollout quote.',
-            ]
-        );
+        if (CrmLead::withoutGlobalScopes()->where('tenant_id', $tenantId)->count() >= 20) {
+            return;
+        }
 
-        $lead2 = CrmLead::firstOrCreate(
-            ['tenant_id' => $tenant->id, 'lead_code' => 'LD-2026-002'],
-            [
-                'name' => 'Marcus Vance',
-                'company' => 'Apex Retail Outlets',
-                'email' => 'mvance@apexretail.example',
-                'phone' => '+1-555-0188',
-                'source' => 'referral',
-                'status' => CrmLead::STATUS_CONTACTED,
-                'estimated_value' => 920000,
-                'owner_id' => $admin?->id,
-                'notes' => 'Interested in 12-store POS & Inventory sync.',
-            ]
-        );
+        $users = User::withoutGlobalScopes()->where('tenant_id', $tenantId)->get();
+        $customers = Customer::withoutGlobalScopes()->where('tenant_id', $tenantId)->get();
 
-        CrmLead::firstOrCreate(
-            ['tenant_id' => $tenant->id, 'lead_code' => 'LD-2026-003'],
-            [
-                'name' => 'Sophia Chen',
-                'company' => 'Pacific Wholesale Supply',
-                'email' => 'schen@pacificwholesale.example',
-                'phone' => '+1-555-0195',
-                'source' => 'event',
-                'status' => CrmLead::STATUS_CONVERTED,
-                'estimated_value' => 2400000,
-                'owner_id' => $admin?->id,
-                'converted_customer_id' => $customer?->id,
-                'converted_at' => now()->subDays(6),
-                'notes' => 'Met at ERP Summit; onboarded as B2B client.',
-            ]
-        );
+        $leadNames = [
+            ['Robert Cosper', 'Apex Tech Group'], ['Helen Nelson', 'CloudScale Corp'], ['Thomas Neal', 'Horizon Logistics'],
+            ['Sarah Spivey', 'Vertex Retail'], ['Jared Griffin', 'Nordic Freight'], ['Elena Rostova', 'Baltic Supply Co'],
+            ['Marcus Vance', 'Metro Outlets'], ['Sophia Chen', 'Pacific Wholesale'], ['Liam Brooks', 'Summit Holdings'],
+            ['Olivia Reed', 'Vanguard Media'], ['Noah Carter', 'Atlas Industrial'], ['Emma Foster', 'Pinnacle Systems'],
+            ['Ava Mitchell', 'Solstice Energy'], ['Lucas Perez', 'Meridian Retail'], ['Mia Rivera', 'Skyline Hospitality'],
+            ['Ethan Bell', 'Quantum Labs'], ['Isabella Ross', 'Emerald Health'], ['Mason Cooper', 'Prime Logistics'],
+            ['Charlotte Ward', 'Beacon Finance'], ['Amelia Cox', 'Cobalt Digital'],
+        ];
 
-        $deal1 = CrmDeal::firstOrCreate(
-            ['tenant_id' => $tenant->id, 'deal_code' => 'DL-2026-001'],
-            [
-                'title' => 'Nordic Logistics — Annual Supply Contract',
-                'customer_id' => $customer?->id,
-                'lead_id' => $lead1->id,
-                'owner_id' => $admin?->id,
-                'stage' => CrmDeal::STAGE_NEGOTIATION,
-                'value_amount' => 1850000,
-                'probability' => 75,
-                'expected_close_date' => now()->addDays(14)->toDateString(),
-                'notes' => 'Final pricing review with procurement lead.',
-            ]
-        );
+        $sources = ['website', 'website', 'referral', 'social', 'event', 'cold_call', 'website', 'event', 'referral', 'social'];
+        $statuses = [
+            CrmLead::STATUS_NEW,
+            CrmLead::STATUS_CONTACTED,
+            CrmLead::STATUS_QUALIFIED,
+            CrmLead::STATUS_CONVERTED,
+            CrmLead::STATUS_LOST,
+        ];
 
-        CrmDeal::firstOrCreate(
-            ['tenant_id' => $tenant->id, 'deal_code' => 'DL-2026-002'],
-            [
-                'title' => 'Apex Retail — POS Hardware & Software Bundle',
-                'customer_id' => $customer?->id,
-                'lead_id' => $lead2->id,
-                'owner_id' => $admin?->id,
-                'stage' => CrmDeal::STAGE_PROPOSAL,
-                'value_amount' => 920000,
-                'probability' => 50,
-                'expected_close_date' => now()->addDays(25)->toDateString(),
-            ]
-        );
+        // Seed 60 Leads across Jan-Dec 2026 (growing monthly curve!)
+        $leadsPerMonth = [3, 4, 4, 4, 5, 5, 6, 5, 6, 7, 5, 6];
+        $createdLeads = [];
+        $leadSeq = 1;
 
-        CrmDeal::firstOrCreate(
-            ['tenant_id' => $tenant->id, 'deal_code' => 'DL-2026-003'],
-            [
-                'title' => 'Pacific Wholesale — Q4 Bulk Fulfillment',
-                'customer_id' => $customer?->id,
-                'owner_id' => $admin?->id,
-                'stage' => CrmDeal::STAGE_WON,
-                'value_amount' => 2400000,
-                'probability' => 100,
-                'expected_close_date' => now()->subDays(3)->toDateString(),
-                'closed_at' => now()->subDays(3),
-            ]
-        );
+        for ($m = 1; $m <= 12; $m++) {
+            $count = $leadsPerMonth[$m - 1];
+            for ($k = 0; $k < $count; $k++) {
+                [$name, $company] = $leadNames[($leadSeq - 1) % count($leadNames)];
+                $owner = $users->isNotEmpty() ? $users[$leadSeq % $users->count()] : null;
+                $status = $statuses[($m + $k) % count($statuses)];
+                $cust = $status === CrmLead::STATUS_CONVERTED && $customers->isNotEmpty()
+                    ? $customers[$leadSeq % $customers->count()]
+                    : null;
 
-        CrmActivity::firstOrCreate(
-            ['tenant_id' => $tenant->id, 'subject' => 'Follow-up contract review call with Elena'],
-            [
-                'type' => CrmActivity::TYPE_CALL,
-                'lead_id' => $lead1->id,
-                'deal_id' => $deal1->id,
-                'assigned_to' => $admin?->id,
-                'due_at' => now()->addDays(2),
-                'status' => CrmActivity::STATUS_OPEN,
-                'notes' => 'Confirm delivery SLA and volume discount.',
-            ]
-        );
+                $ts = sprintf('2026-%02d-%02d 10:15:00', $m, min(28, 3 + $k * 3));
 
-        CrmActivity::firstOrCreate(
-            ['tenant_id' => $tenant->id, 'subject' => 'Send POS demo deck to Apex Retail'],
-            [
-                'type' => CrmActivity::TYPE_EMAIL,
-                'lead_id' => $lead2->id,
-                'assigned_to' => $admin?->id,
-                'due_at' => now()->addDays(1),
-                'status' => CrmActivity::STATUS_OPEN,
-            ]
-        );
+                $createdLeads[] = CrmLead::create([
+                    'tenant_id' => $tenantId,
+                    'lead_code' => sprintf('LD-2026-%04d', $leadSeq),
+                    'name' => $name,
+                    'company' => $company,
+                    'email' => strtolower(str_replace(' ', '.', $name)).$leadSeq.'@example.com',
+                    'phone' => sprintf('+1 (415) 555-%04d', 1000 + $leadSeq),
+                    'source' => $sources[($leadSeq + $m) % count($sources)],
+                    'status' => $status,
+                    'estimated_value' => (45 + (($leadSeq * 17) % 210)) * 10000,
+                    'owner_id' => $owner?->id,
+                    'converted_customer_id' => $cust?->id,
+                    'converted_at' => $status === CrmLead::STATUS_CONVERTED ? $ts : null,
+                    'notes' => 'Enterprise ERP & retail automation inquiry.',
+                    'created_at' => $ts,
+                    'updated_at' => $ts,
+                ]);
+                $leadSeq++;
+            }
+        }
+
+        // Seed 30 Deals across all 5 Pipeline Stages
+        $dealTitles = [
+            'Enterprise ERP Rollout', 'Cloud Migration Suite', 'Multi-Branch POS Bundle', 'Cybersecurity Upgrade',
+            'SaaS Annual Renewal', 'Warehouse Automation License', 'Global Supply Chain Sync', 'CRM Analytics Expansion',
+            'Treasury & Finance Module', 'HRM Payroll Modernization', 'Hardware & Barcode Fleet', 'B2B Portal Integration',
+        ];
+        $stageDefs = [
+            [CrmDeal::STAGE_QUALIFIED, 35],
+            [CrmDeal::STAGE_PROPOSAL, 55],
+            [CrmDeal::STAGE_NEGOTIATION, 75],
+            [CrmDeal::STAGE_WON, 100],
+            [CrmDeal::STAGE_LOST, 15],
+        ];
+
+        $createdDeals = [];
+        for ($d = 1; $d <= 30; $d++) {
+            [$stage, $prob] = $stageDefs[($d - 1) % count($stageDefs)];
+            $owner = $users->isNotEmpty() ? $users[$d % $users->count()] : null;
+            $cust = $customers->isNotEmpty() ? $customers[$d % $customers->count()] : null;
+            $lead = $createdLeads[($d - 1) % count($createdLeads)];
+            $month = (($d - 1) % 12) + 1;
+            $closeDate = sprintf('2026-%02d-%02d', $month, min(28, 8 + ($d % 18)));
+
+            $createdDeals[] = CrmDeal::create([
+                'tenant_id' => $tenantId,
+                'deal_code' => sprintf('DL-2026-%04d', $d),
+                'title' => $dealTitles[($d - 1) % count($dealTitles)].' — '.($cust?->name ?? 'Enterprise'),
+                'customer_id' => $cust?->id,
+                'lead_id' => $lead->id,
+                'owner_id' => $owner?->id,
+                'stage' => $stage,
+                'value_amount' => (85 + (($d * 37) % 380)) * 10000,
+                'probability' => $prob,
+                'expected_close_date' => $closeDate,
+                'closed_at' => in_array($stage, [CrmDeal::STAGE_WON, CrmDeal::STAGE_LOST], true) ? $closeDate.' 16:00:00' : null,
+                'notes' => 'Commercial proposal tracked in CRM pipeline.',
+            ]);
+        }
+
+        // Seed 20 Activities
+        $actTypes = [CrmActivity::TYPE_CALL, CrmActivity::TYPE_MEETING, CrmActivity::TYPE_EMAIL, CrmActivity::TYPE_TASK];
+        $actSubjects = [
+            'Executive pricing review call', 'Live ERP product walkthrough', 'Send final SLA contract',
+            'POS hardware compatibility check', 'Quarterly renewal follow-up',
+        ];
+        for ($a = 0; $a < 20; $a++) {
+            $owner = $users->isNotEmpty() ? $users[$a % $users->count()] : null;
+            $deal = $createdDeals[$a % count($createdDeals)];
+            $lead = $createdLeads[$a % count($createdLeads)];
+
+            CrmActivity::create([
+                'tenant_id' => $tenantId,
+                'type' => $actTypes[$a % count($actTypes)],
+                'subject' => $actSubjects[$a % count($actSubjects)].' (#'.($a + 1).')',
+                'lead_id' => $lead->id,
+                'deal_id' => $deal->id,
+                'assigned_to' => $owner?->id,
+                'due_at' => now()->addDays(($a % 14) - 4),
+                'status' => $a % 3 === 0 ? CrmActivity::STATUS_COMPLETED : CrmActivity::STATUS_OPEN,
+                'notes' => 'Logged automatically for sales pipeline tracking.',
+            ]);
+        }
     }
 }

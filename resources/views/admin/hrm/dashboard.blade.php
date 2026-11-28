@@ -395,11 +395,14 @@
                                 @forelse($recentEmployees as $idx => $emp)
                                     @php
                                         $initials = strtoupper(substr($emp->first_name, 0, 1) . substr($emp->last_name, 0, 1));
+                                        $photoIdx = (crc32($emp->email ?? $emp->fullName()) % 65) + 1;
                                     @endphp
                                     <div class="col-md-6">
                                         <div class="hr-inner-tile d-flex align-items-center justify-content-between gap-2">
                                             <div class="d-flex align-items-center gap-2 min-w-0">
-                                                <span class="hr-avatar-circle" style="background: {{ $avatarBgs[$idx % count($avatarBgs)] }};">{{ $initials }}</span>
+                                                <span class="hr-avatar-circle" style="background: {{ $avatarBgs[$idx % count($avatarBgs)] }}; overflow: hidden;">
+                                                    <img src="https://i.pravatar.cc/120?img={{ $photoIdx }}" alt="{{ $emp->fullName() }}" style="width: 100%; height: 100%; object-fit: cover;" onerror="this.remove();">
+                                                </span>
                                                 <div class="text-truncate">
                                                     <div class="fw-semibold small text-truncate">{{ $emp->fullName() }}</div>
                                                     <div class="text-secondary" style="font-size: 11px;">{{ $emp->job_title ?? __('Staff') }}</div>
@@ -445,11 +448,12 @@
                                     @php
                                         $initials = strtoupper(substr($emp->first_name, 0, 1) . substr($emp->last_name, 0, 1));
                                         $score = min(100, max(75, 80 + ((int) $emp->present_days * 2)));
+                                        $photoIdx = (crc32($emp->email ?? $emp->fullName()) % 65) + 1;
                                     @endphp
                                     <div class="hr-inner-tile d-flex align-items-center justify-content-between gap-2">
                                         <div class="d-flex align-items-center gap-3 min-w-0">
                                             <div class="hr-avatar-circle" style="background: {{ $rankColors[$idx % count($rankColors)] }};">
-                                                {{ $initials }}
+                                                <img src="https://i.pravatar.cc/120?img={{ $photoIdx }}" alt="{{ $emp->fullName() }}" style="width: 100%; height: 100%; object-fit: cover; border-radius: 50%;" onerror="this.remove();">
                                                 <span class="hr-rank-badge" style="background: {{ $rankColors[$idx % count($rankColors)] }};">{{ $idx + 1 }}</span>
                                             </div>
                                             <div class="text-truncate">

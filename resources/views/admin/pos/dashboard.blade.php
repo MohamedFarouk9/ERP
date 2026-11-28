@@ -310,7 +310,9 @@
                                             </td>
                                             <td>
                                                 <div class="d-flex align-items-center gap-2">
-                                                    <span class="pos-avatar" style="background: {{ $avatarBgs[$idx % count($avatarBgs)] }};">{{ $initials }}</span>
+                                                    <span class="pos-avatar" style="background: {{ $avatarBgs[$idx % count($avatarBgs)] }}; overflow: hidden;">
+                                                        <img src="https://i.pravatar.cc/120?img={{ (($idx * 6 + 31) % 65) + 1 }}" alt="{{ $custName }}" style="width: 100%; height: 100%; object-fit: cover;" onerror="this.remove();">
+                                                    </span>
                                                     <span class="fw-semibold">{{ $custName }}</span>
                                                 </div>
                                             </td>

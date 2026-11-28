@@ -112,12 +112,7 @@ class UsersDatabaseSeeder extends Seeder
             $slug = "{$module}.{$resource}.{$action}";
             $allPermissions[$slug] = Permission::firstOrCreate(
                 ['slug' => $slug],
-                [
-                    'module' => $module,
-                    'resource' => $resource,
-                    'action' => $action,
-                    'name' => $name,
-                ]
+                ['module' => $module, 'resource' => $resource, 'action' => $action, 'name' => $name]
             );
         }
 
@@ -129,79 +124,98 @@ class UsersDatabaseSeeder extends Seeder
 
         $accountantRole = Role::firstOrCreate(
             ['tenant_id' => $tenantId, 'slug' => 'accountant'],
-            ['name' => 'Accountant', 'description' => 'Accounting module access', 'is_system' => false]
+            ['name' => 'Accountant', 'description' => 'Accounting & Finance access', 'is_system' => false]
         );
         $accountantRole->permissions()->sync(
             collect($allPermissions)
-                ->filter(fn ($p, $slug) => str_starts_with($slug, 'accounting.'))
+                ->filter(fn ($p, $slug) => str_starts_with($slug, 'accounting.') || str_starts_with($slug, 'finance.'))
                 ->pluck('id')
                 ->all()
         );
 
         $salesRole = Role::firstOrCreate(
             ['tenant_id' => $tenantId, 'slug' => 'sales-manager'],
-            ['name' => 'Sales Manager', 'description' => 'Sales & Inventory view access', 'is_system' => false]
+            ['name' => 'Sales Manager', 'description' => 'Sales, CRM & POS access', 'is_system' => false]
         );
         $salesRole->permissions()->sync(
             collect($allPermissions)
-                ->filter(fn ($p, $slug) => str_starts_with($slug, 'sales.') || $slug === 'inventory.products.view')
+                ->filter(fn ($p, $slug) => str_starts_with($slug, 'sales.') || str_starts_with($slug, 'crm.') || str_starts_with($slug, 'pos.'))
                 ->pluck('id')
                 ->all()
         );
 
+        $password = Hash::make('Password123!');
+
         $adminUser = User::withoutGlobalScopes()->firstOrCreate(
             ['email' => 'admin@acme.test'],
-            [
-                'tenant_id' => $tenantId,
-                'name' => 'Acme Admin',
-                'password' => Hash::make('Password123!'),
-                'is_active' => true,
-            ]
+            ['tenant_id' => $tenantId, 'name' => 'Andrew Reynolds', 'password' => $password, 'is_active' => true]
         );
         $adminUser->roles()->syncWithoutDetaching([$superAdminRole->id]);
 
         $accountantUser = User::withoutGlobalScopes()->firstOrCreate(
             ['email' => 'accountant@acme.test'],
-            [
-                'tenant_id' => $tenantId,
-                'name' => 'Acme Accountant',
-                'password' => Hash::make('Password123!'),
-                'is_active' => true,
-            ]
+            ['tenant_id' => $tenantId, 'name' => 'Sarah Jenkins', 'password' => $password, 'is_active' => true]
         );
         $accountantUser->roles()->syncWithoutDetaching([$accountantRole->id]);
 
         $salesUser = User::withoutGlobalScopes()->firstOrCreate(
             ['email' => 'sales@acme.test'],
-            [
-                'tenant_id' => $tenantId,
-                'name' => 'Acme Sales Manager',
-                'password' => Hash::make('Password123!'),
-                'is_active' => true,
-            ]
+            ['tenant_id' => $tenantId, 'name' => 'Ethan Walker', 'password' => $password, 'is_active' => true]
         );
         $salesUser->roles()->syncWithoutDetaching([$salesRole->id]);
 
-        $financeDept = Department::firstOrCreate(
-            ['tenant_id' => $tenantId, 'code' => 'FIN'],
-            ['name' => 'Finance', 'description' => 'Finance & Accounting Department']
-        );
+        $extraUsers = [
+            ['madison@acme.test', 'Madison Clark', $salesRole->id],
+            ['james@acme.test', 'James Harris', $salesRole->id],
+            ['avery@acme.test', 'Avery Thompson', $accountantRole->id],
+            ['benjamin@acme.test', 'Benjamin Wright', $salesRole->id],
+        ];
+        foreach ($extraUsers as [$email, $name, $roleId]) {
+            $u = User::withoutGlobalScopes()->firstOrCreate(
+                ['email' => $email],
+                ['tenant_id' => $tenantId, 'name' => $name, 'password' => $password, 'is_active' => true]
+            );
+            $u->roles()->syncWithoutDetaching([$roleId]);
+        }
 
-        $salesDept = Department::firstOrCreate(
-            ['tenant_id' => $tenantId, 'code' => 'SLS'],
-            ['name' => 'Sales', 'description' => 'Commercial & Sales Department']
-        );
+        // 6 Full Departments for rich HR & Organization analytics
+        $deptDefs = [
+            ['ENG', 'Engineering', 'Software & Infrastructure Engineering'],
+            ['MKT', 'Marketing', 'Brand, Growth & Digital Campaigns'],
+            ['FIN', 'Finance', 'Finance, Treasury & General Ledger'],
+            ['SLS', 'Sales', 'Enterprise B2B & Retail Sales'],
+            ['OPS', 'Operations', 'Supply Chain & Warehouse Logistics'],
+            ['HRM', 'Human Resources', 'People, Culture & Payroll'],
+        ];
+
+        $depts = [];
+        foreach ($deptDefs as [$code, $name, $desc]) {
+            $depts[$code] = Department::firstOrCreate(
+                ['tenant_id' => $tenantId, 'code' => $code],
+                ['name' => $name, 'description' => $desc]
+            );
+        }
 
         $glTeam = Team::firstOrCreate(
             ['tenant_id' => $tenantId, 'slug' => 'general-ledger-team'],
-            ['name' => 'General Ledger Team', 'department_id' => $financeDept->id, 'description' => 'Core accounting team']
+            ['name' => 'General Ledger Team', 'department_id' => $depts['FIN']->id, 'description' => 'Core accounting & treasury team']
         );
         $glTeam->members()->syncWithoutDetaching([$accountantUser->id => ['is_leader' => true]]);
 
         $salesTeam = Team::firstOrCreate(
             ['tenant_id' => $tenantId, 'slug' => 'enterprise-sales-team'],
-            ['name' => 'Enterprise Sales Team', 'department_id' => $salesDept->id, 'description' => 'B2B Sales team']
+            ['name' => 'Enterprise Sales Team', 'department_id' => $depts['SLS']->id, 'description' => 'B2B Account Executives']
         );
         $salesTeam->members()->syncWithoutDetaching([$salesUser->id => ['is_leader' => true]]);
+
+        Team::firstOrCreate(
+            ['tenant_id' => $tenantId, 'slug' => 'platform-engineering'],
+            ['name' => 'Platform Engineering', 'department_id' => $depts['ENG']->id, 'description' => 'Core ERP & Cloud team']
+        );
+
+        Team::firstOrCreate(
+            ['tenant_id' => $tenantId, 'slug' => 'supply-chain-ops'],
+            ['name' => 'Supply Chain Ops', 'department_id' => $depts['OPS']->id, 'description' => 'Fulfillment & Procurement']
+        );
     }
 }

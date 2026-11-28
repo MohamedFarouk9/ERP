@@ -221,7 +221,9 @@
                             @endphp
                             <div class="crm-lead-row">
                                 <div class="d-flex align-items-center gap-2 min-w-0" style="flex: 1 1 48%;">
-                                    <span class="crm-avatar" style="background: {{ $leadAvatars[$idx % count($leadAvatars)] }};">{{ $initials }}</span>
+                                    <span class="crm-avatar" style="background: {{ $leadAvatars[$idx % count($leadAvatars)] }}; overflow: hidden;">
+                                        <img src="https://i.pravatar.cc/120?img={{ (($idx * 7 + 11) % 65) + 1 }}" alt="{{ $lead->name }}" style="width: 100%; height: 100%; object-fit: cover;" onerror="this.remove();">
+                                    </span>
                                     <div class="text-truncate">
                                         <div class="small text-secondary">#{{ $lead->lead_code }}</div>
                                         <div class="fw-semibold small text-truncate">{{ $lead->name }}</div>
@@ -408,7 +410,9 @@
                                             <td class="text-secondary small">#{{ $contact->code }}</td>
                                             <td>
                                                 <div class="d-flex align-items-center gap-2">
-                                                    <span class="crm-avatar" style="background: {{ $leadAvatars[$idx % count($leadAvatars)] }};">{{ $initials }}</span>
+                                                    <span class="crm-avatar" style="background: {{ $leadAvatars[$idx % count($leadAvatars)] }}; overflow: hidden;">
+                                                        <img src="https://i.pravatar.cc/120?img={{ (($idx * 9 + 21) % 65) + 1 }}" alt="{{ $contact->name }}" style="width: 100%; height: 100%; object-fit: cover;" onerror="this.remove();">
+                                                    </span>
                                                     <span class="fw-semibold">{{ $contact->name }}</span>
                                                 </div>
                                             </td>

@@ -213,7 +213,9 @@
                             @endphp
                             <div class="proc-list-row">
                                 <div class="d-flex align-items-center gap-2 min-w-0">
-                                    <span class="proc-avatar" style="background: {{ $avatarColors[$idx % count($avatarColors)] }};">{{ $initials }}</span>
+                                    <span class="proc-avatar" style="background: {{ $avatarColors[$idx % count($avatarColors)] }}; overflow: hidden;">
+                                        <img src="https://i.pravatar.cc/120?img={{ (($idx * 6 + 50) % 65) + 1 }}" alt="{{ $sName }}" style="width: 100%; height: 100%; object-fit: cover;" onerror="this.remove();">
+                                    </span>
                                     <div class="text-truncate">
                                         <div class="fw-semibold small text-truncate">{{ $sName }}</div>
                                         <div class="text-secondary" style="font-size: 11px;">#{{ $bill->bill_number }}</div>

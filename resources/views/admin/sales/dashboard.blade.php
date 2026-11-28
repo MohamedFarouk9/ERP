@@ -248,7 +248,9 @@
                             @endphp
                             <div class="sls-list-row">
                                 <div class="d-flex align-items-center gap-2 min-w-0">
-                                    <span class="sls-avatar" style="background: {{ $avatarColors[$idx % count($avatarColors)] }};">{{ $initials }}</span>
+                                    <span class="sls-avatar" style="background: {{ $avatarColors[$idx % count($avatarColors)] }}; overflow: hidden;">
+                                        <img src="https://i.pravatar.cc/120?img={{ (($idx * 5 + 4) % 65) + 1 }}" alt="{{ $cName }}" style="width: 100%; height: 100%; object-fit: cover;" onerror="this.remove();">
+                                    </span>
                                     <div class="text-truncate">
                                         <div class="fw-semibold small text-truncate">{{ $cName }}</div>
                                         <div class="text-secondary" style="font-size: 11px;">#{{ $row->customer?->code ?? 'CUS' }}</div>
@@ -332,7 +334,9 @@
                             @endphp
                             <div class="sls-list-row">
                                 <div class="d-flex align-items-center gap-2 min-w-0">
-                                    <span class="sls-avatar" style="background: {{ $avatarColors[$idx % count($avatarColors)] }};">{{ $initials }}</span>
+                                    <span class="sls-avatar" style="background: {{ $avatarColors[$idx % count($avatarColors)] }}; overflow: hidden;">
+                                        <img src="https://i.pravatar.cc/120?img={{ (($idx * 7 + 40) % 65) + 1 }}" alt="{{ $tName }}" style="width: 100%; height: 100%; object-fit: cover;" onerror="this.remove();">
+                                    </span>
                                     <div class="text-truncate">
                                         <div class="fw-semibold small text-truncate">{{ $tName }}</div>
                                         <div class="d-flex align-items-center gap-1" style="font-size: 11px;">
@@ -393,7 +397,9 @@
                                             <td class="text-secondary">{{ __($act['type']) }}</td>
                                             <td>
                                                 <div class="d-flex align-items-center gap-2">
-                                                    <span class="sls-avatar" style="background: {{ $avatarColors[$idx % count($avatarColors)] }};">{{ $initials }}</span>
+                                                    <span class="sls-avatar" style="background: {{ $avatarColors[$idx % count($avatarColors)] }}; overflow: hidden;">
+                                                        <img src="https://i.pravatar.cc/120?img={{ (($idx * 8 + 15) % 65) + 1 }}" alt="{{ $act['customer'] }}" style="width: 100%; height: 100%; object-fit: cover;" onerror="this.remove();">
+                                                    </span>
                                                     <span class="fw-semibold">{{ $act['customer'] }}</span>
                                                 </div>
                                             </td>
