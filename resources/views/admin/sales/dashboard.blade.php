@@ -119,53 +119,67 @@
             <div class="col-xl-4 d-flex">
                 <div class="card sls-card mb-0 w-100">
                     <div class="card-body d-flex flex-column justify-content-between">
-                        <div class="d-flex align-items-center justify-content-between mb-2">
-                            <h6 class="mb-0 fw-bold">{{ __('Sales by Region') }}</h6>
-                            <span class="sls-year-pill">{{ $year }}</span>
-                        </div>
+                        <div>
+                            <div class="d-flex align-items-center justify-content-between mb-3">
+                                <h6 class="mb-0 fw-bold">{{ __('Sales Cycle Overview') }}</h6>
+                                <span class="sls-year-pill">{{ $year }}</span>
+                            </div>
 
-                        <!-- Clean Stylized World Map SVG -->
-                        <div class="my-2 text-center">
-                            <svg viewBox="0 0 420 200" class="w-100" style="max-height: 175px;" xmlns="http://www.w3.org/2000/svg">
-                                <g fill="#e9e4f5" opacity="0.88">
-                                    <!-- North America -->
-                                    <path d="M40,42 L115,32 L135,55 L118,88 L92,98 L75,112 L62,92 L38,72 Z"/>
-                                    <!-- South America -->
-                                    <path d="M98,118 L128,116 L142,145 L122,184 L106,178 L95,142 Z"/>
-                                    <!-- Europe -->
-                                    <path d="M185,38 L245,32 L255,62 L215,74 L182,66 Z"/>
-                                    <!-- Africa -->
-                                    <path d="M188,78 L238,76 L256,115 L234,166 L208,162 L196,120 L180,104 Z"/>
-                                    <!-- Asia -->
-                                    <path d="M250,34 L360,38 L372,78 L338,108 L292,102 L262,84 Z"/>
-                                    <!-- Australia -->
-                                    <path d="M322,135 L368,132 L374,164 L334,168 Z"/>
-                                </g>
-                                <!-- Active Hub Markers -->
-                                <g>
-                                    <circle cx="92" cy="64" r="9" fill="#a855f7" opacity="0.28"/>
-                                    <circle cx="92" cy="64" r="3.5" fill="#9333ea"/>
-                                    <circle cx="212" cy="66" r="9" fill="#a855f7" opacity="0.28"/>
-                                    <circle cx="212" cy="66" r="3.5" fill="#9333ea"/>
-                                    <circle cx="315" cy="96" r="9" fill="#a855f7" opacity="0.28"/>
-                                    <circle cx="315" cy="96" r="3.5" fill="#9333ea"/>
-                                </g>
-                            </svg>
+                            <div class="d-flex flex-column gap-2 mb-3">
+                                <a href="{{ route('admin.sales.quotes.index') }}" class="sls-list-row text-decoration-none text-reset">
+                                    <div class="d-flex align-items-center gap-2">
+                                        <span class="sls-tile-icon sls-soft-blue"><i class="bx bx-file-blank"></i></span>
+                                        <div>
+                                            <div class="fw-semibold small">{{ __('Sales Quotes') }}</div>
+                                            <div class="text-secondary" style="font-size: 11px;">{{ $stats['quotes_converted'] }} {{ __('Converted') }}</div>
+                                        </div>
+                                    </div>
+                                    <span class="fw-bold">{{ number_format($stats['quotes_count']) }}</span>
+                                </a>
+
+                                <a href="{{ route('admin.sales.recurring.index') }}" class="sls-list-row text-decoration-none text-reset">
+                                    <div class="d-flex align-items-center gap-2">
+                                        <span class="sls-tile-icon sls-soft-emerald"><i class="bx bx-revision"></i></span>
+                                        <div>
+                                            <div class="fw-semibold small">{{ __('Recurring Invoices') }}</div>
+                                            <div class="text-secondary" style="font-size: 11px;">{{ __('Active Schedules') }}</div>
+                                        </div>
+                                    </div>
+                                    <span class="fw-bold">{{ number_format($stats['recurring_active']) }}</span>
+                                </a>
+
+                                <a href="{{ route('admin.sales.credit-notes.index') }}" class="sls-list-row text-decoration-none text-reset">
+                                    <div class="d-flex align-items-center gap-2">
+                                        <span class="sls-tile-icon sls-soft-danger"><i class="bx bx-credit-card-alt"></i></span>
+                                        <div>
+                                            <div class="fw-semibold small">{{ __('Credit Notes') }}</div>
+                                            <div class="text-secondary" style="font-size: 11px;">{{ __('Total Credited') }}</div>
+                                        </div>
+                                    </div>
+                                    <span class="fw-bold text-danger">${{ number_format($stats['credit_notes_total'] / 100, 0) }}</span>
+                                </a>
+
+                                <a href="{{ route('admin.sales.delivery-notes.index') }}" class="sls-list-row text-decoration-none text-reset">
+                                    <div class="d-flex align-items-center gap-2">
+                                        <span class="sls-tile-icon sls-soft-orange"><i class="bx bx-package"></i></span>
+                                        <div>
+                                            <div class="fw-semibold small">{{ __('Delivery Notes') }}</div>
+                                            <div class="text-secondary" style="font-size: 11px;">{{ $stats['deliveries_delivered'] }} {{ __('Delivered') }}</div>
+                                        </div>
+                                    </div>
+                                    <span class="fw-bold">{{ number_format($stats['deliveries_total']) }}</span>
+                                </a>
+                            </div>
                         </div>
 
                         <!-- Emerald Collection Progress Banner -->
                         <div class="sls-region-banner">
-                            <div class="d-flex align-items-baseline gap-2 mb-2">
-                                <h4 class="mb-0 fw-bold text-white">${{ number_format($stats['invoiced_revenue'] / 100, 0) }}</h4>
-                                <small style="opacity: 0.9;">{{ __('Total Billed') }}</small>
+                            <div class="d-flex align-items-baseline justify-content-between gap-2 mb-2">
+                                <h5 class="mb-0 fw-bold text-white">${{ number_format($stats['invoiced_revenue'] / 100, 0) }}</h5>
+                                <small style="opacity: 0.9;">{{ __('Collected') }}: {{ $stats['collection_pct'] }}%</small>
                             </div>
-                            <div class="progress mb-2" style="height: 5px; background: rgba(255,255,255,0.25);">
+                            <div class="progress" style="height: 5px; background: rgba(255,255,255,0.25);">
                                 <div class="progress-bar bg-dark" style="width: {{ $stats['collection_pct'] }}%;"></div>
-                            </div>
-                            <div class="d-flex justify-content-between small" style="opacity: 0.9;">
-                                <span>$0</span>
-                                <span>{{ __('Collected') }}: {{ $stats['collection_pct'] }}%</span>
-                                <span>${{ number_format($stats['paid_total'] / 100, 0) }}</span>
                             </div>
                         </div>
                     </div>

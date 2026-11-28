@@ -75,6 +75,12 @@
             @endcan
             @can('sales.orders.view')
                 <li>
+                    <a href="{{ route('admin.sales.quotes.index') }}">
+                        <div class="parent-icon"><i class='bx bx-file-blank'></i></div>
+                        <div class="menu-title">{{ __('Sales Quotes') }}</div>
+                    </a>
+                </li>
+                <li>
                     <a href="{{ route('admin.orders.index') }}">
                         <div class="parent-icon"><i class='bx bx-cart'></i></div>
                         <div class="menu-title">{{ __('Sales Orders') }}</div>
@@ -86,6 +92,54 @@
                     <a href="{{ route('admin.invoices.index') }}">
                         <div class="parent-icon"><i class='bx bx-receipt'></i></div>
                         <div class="menu-title">{{ __('Invoices') }}</div>
+                    </a>
+                </li>
+                <li>
+                    <a href="{{ route('admin.sales.recurring.index') }}">
+                        <div class="parent-icon"><i class='bx bx-revision'></i></div>
+                        <div class="menu-title">{{ __('Recurring Invoices') }}</div>
+                    </a>
+                </li>
+                <li>
+                    <a href="{{ route('admin.sales.templates.index') }}">
+                        <div class="parent-icon"><i class='bx bx-layout'></i></div>
+                        <div class="menu-title">{{ __('Invoice Templates') }}</div>
+                    </a>
+                </li>
+                <li>
+                    <a href="{{ route('admin.sales.credit-notes.index') }}">
+                        <div class="parent-icon"><i class='bx bx-credit-card-alt'></i></div>
+                        <div class="menu-title">{{ __('Credit Notes') }}</div>
+                    </a>
+                </li>
+            @endcan
+            @can('sales.orders.view')
+                <li>
+                    <a href="{{ route('admin.sales.cash-sales.index') }}">
+                        <div class="parent-icon"><i class='bx bx-wallet'></i></div>
+                        <div class="menu-title">{{ __('Cash Sales') }}</div>
+                    </a>
+                </li>
+                @if($featureManager->isEnabled('payments') && Route::has('admin.refunds.index'))
+                    @can('payments.refunds.view')
+                        <li>
+                            <a href="{{ route('admin.refunds.index') }}">
+                                <div class="parent-icon"><i class='bx bx-dollar-circle'></i></div>
+                                <div class="menu-title">{{ __('Refunds') }}</div>
+                            </a>
+                        </li>
+                    @endcan
+                @endif
+                <li>
+                    <a href="{{ route('admin.sales.delivery-notes.index') }}">
+                        <div class="parent-icon"><i class='bx bx-package'></i></div>
+                        <div class="menu-title">{{ __('Delivery Notes') }}</div>
+                    </a>
+                </li>
+                <li>
+                    <a href="{{ route('admin.sales.dashboard') }}">
+                        <div class="parent-icon"><i class='bx bx-bar-chart-square'></i></div>
+                        <div class="menu-title">{{ __('Sales Analytics') }}</div>
                     </a>
                 </li>
             @endcan

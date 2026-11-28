@@ -9,11 +9,17 @@ use Illuminate\Database\Seeder;
 use Modules\Core\Services\TenantContext;
 use Modules\Inventory\Models\Product;
 use Modules\Inventory\Models\Warehouse;
+use Modules\Sales\Models\CashSale;
+use Modules\Sales\Models\CreditNote;
 use Modules\Sales\Models\Customer;
+use Modules\Sales\Models\DeliveryNote;
 use Modules\Sales\Models\Invoice;
 use Modules\Sales\Models\InvoiceItem;
+use Modules\Sales\Models\InvoiceTemplate;
+use Modules\Sales\Models\RecurringInvoice;
 use Modules\Sales\Models\SalesOrder;
 use Modules\Sales\Models\SalesOrderItem;
+use Modules\Sales\Models\SalesQuote;
 
 class SalesDatabaseSeeder extends Seeder
 {
@@ -186,6 +192,166 @@ class SalesDatabaseSeeder extends Seeder
 
                 $seq++;
             }
+        }
+
+        // 1. Seed 4 Invoice Templates
+        $tplDefs = [
+            ['Modern Emerald Corporate', 'modern', '#0ea572', 'TAX INVOICE', 'Thank you for your business! Payment due within 30 days.', true],
+            ['Executive Royal Blue', 'corporate', '#2563eb', 'COMMERCIAL INVOICE', 'Wire transfers accepted. Please quote invoice number.', false],
+            ['Minimalist Monochrome', 'minimal', '#64748b', 'INVOICE', 'Questions? Contact billing@acme.test', false],
+            ['Retail Warm Orange', 'classic', '#ea580c', 'SALES INVOICE', 'Returns accepted within 14 days with original receipt.', false],
+        ];
+        foreach ($tplDefs as [$name, $style, $color, $header, $footer, $isDef]) {
+            InvoiceTemplate::firstOrCreate(
+                ['tenant_id' => $tenantId, 'name' => $name],
+                [
+                    'layout_style' => $style,
+                    'primary_color' => $color,
+                    'header_text' => $header,
+                    'footer_text' => $footer,
+                    'show_logo' => true,
+                    'show_tax_number' => true,
+                    'is_default' => $isDef,
+                ]
+            );
+        }
+
+        // 2. Seed 18 Sales Quotes
+        $ordersList = SalesOrder::withoutGlobalScopes()->where('tenant_id', $tenantId)->get();
+        $quoteStatuses = [SalesQuote::STATUS_SENT, SalesQuote::STATUS_ACCEPTED, SalesQuote::STATUS_CONVERTED, SalesQuote::STATUS_DRAFT, SalesQuote::STATUS_DECLINED];
+        for ($q = 1; $q <= 18; $q++) {
+            $cust = $customers[$q % count($customers)];
+            $st = $quoteStatuses[$q % count($quoteStatuses)];
+            $sub = (180 + ($q * 45)) * 1000;
+            $tax = (int) round($sub * 0.10);
+            $month = (($q - 1) % 12) + 1;
+            $qDate = sprintf('2026-%02d-%02d', $month, min(25, 4 + $q));
+
+            SalesQuote::firstOrCreate(
+                ['tenant_id' => $tenantId, 'quote_number' => sprintf('QT-2026-%05d', $q)],
+                [
+                    'customer_id' => $cust->id,
+                    'quote_date' => $qDate,
+                    'valid_until' => sprintf('2026-%02d-%02d', min(12, $month + 1), min(28, 4 + $q)),
+                    'status' => $st,
+                    'subtotal' => $sub,
+                    'tax_amount' => $tax,
+                    'total_amount' => $sub + $tax,
+                    'converted_order_id' => $st === SalesQuote::STATUS_CONVERTED && $ordersList->isNotEmpty() ? $ordersList[$q % $ordersList->count()]->id : null,
+                    'notes' => 'Commercial hardware & enterprise service proposal.',
+                    'created_by' => $admin?->id,
+                ]
+            );
+        }
+
+        // 3. Seed 10 Recurring Invoice Schedules
+        $recDefs = [
+            ['Monthly Cloud ERP Retainer', 'monthly', 240000, 10, RecurringInvoice::STATUS_ACTIVE],
+            ['Quarterly Managed Support SLA', 'quarterly', 650000, 4, RecurringInvoice::STATUS_ACTIVE],
+            ['Weekly Logistics Fleet Sync', 'weekly', 85000, 22, RecurringInvoice::STATUS_ACTIVE],
+            ['Annual Enterprise License', 'yearly', 1800000, 2, RecurringInvoice::STATUS_ACTIVE],
+            ['Monthly POS Terminal Hosting', 'monthly', 150000, 8, RecurringInvoice::STATUS_ACTIVE],
+            ['Monthly Security Audit Retainer', 'monthly', 320000, 6, RecurringInvoice::STATUS_ACTIVE],
+            ['Quarterly Hardware Maintenance', 'quarterly', 480000, 3, RecurringInvoice::STATUS_PAUSED],
+            ['Monthly Dedicated Account Mgmt', 'monthly', 195000, 9, RecurringInvoice::STATUS_ACTIVE],
+            ['Weekly Priority Fulfillment Fee', 'weekly', 62000, 14, RecurringInvoice::STATUS_ACTIVE],
+            ['Monthly Analytics Add-On', 'monthly', 110000, 5, RecurringInvoice::STATUS_PAUSED],
+        ];
+        foreach ($recDefs as $idx => [$title, $freq, $amt, $occ, $st]) {
+            $cust = $customers[$idx % count($customers)];
+            $tax = (int) round($amt * 0.10);
+            RecurringInvoice::firstOrCreate(
+                ['tenant_id' => $tenantId, 'profile_code' => sprintf('REC-2026-%04d', $idx + 1)],
+                [
+                    'customer_id' => $cust->id,
+                    'title' => $title,
+                    'frequency' => $freq,
+                    'start_date' => '2026-01-01',
+                    'next_run_date' => now()->addDays(3 + $idx * 2)->toDateString(),
+                    'amount' => $amt,
+                    'tax_amount' => $tax,
+                    'total_amount' => $amt + $tax,
+                    'status' => $st,
+                    'occurrences_count' => $occ,
+                ]
+            );
+        }
+
+        // 4. Seed 12 Credit Notes
+        $invoicesList = Invoice::withoutGlobalScopes()->where('tenant_id', $tenantId)->get();
+        $cnReasons = ['Damaged unit credit', 'Volume rebate adjustment', 'Returned accessories', 'Billing overcharge correction'];
+        for ($c = 1; $c <= 12; $c++) {
+            $inv = $invoicesList->isNotEmpty() ? $invoicesList[$c % $invoicesList->count()] : null;
+            $cust = $inv ? Customer::withoutGlobalScopes()->find($inv->customer_id) : $customers[$c % count($customers)];
+            $st = $c <= 7 ? CreditNote::STATUS_APPLIED : ($c <= 10 ? CreditNote::STATUS_ISSUED : CreditNote::STATUS_DRAFT);
+
+            CreditNote::firstOrCreate(
+                ['tenant_id' => $tenantId, 'credit_note_number' => sprintf('CN-2026-%05d', $c)],
+                [
+                    'customer_id' => $cust->id,
+                    'invoice_id' => $inv?->id,
+                    'issue_date' => sprintf('2026-%02d-%02d', (($c - 1) % 12) + 1, min(26, 6 + $c)),
+                    'amount' => (12 + ($c * 7)) * 1000,
+                    'reason' => $cnReasons[$c % count($cnReasons)],
+                    'status' => $st,
+                    'issued_by' => $admin?->id,
+                ]
+            );
+        }
+
+        // 5. Seed 24 Direct Cash Sales across Jan-Dec 2026
+        $cashPayMethods = ['cash', 'card', 'transfer'];
+        for ($cs = 1; $cs <= 24; $cs++) {
+            $prod = $products[$cs % $products->count()];
+            $cust = $customers[$cs % count($customers)];
+            $qty = 1 + ($cs % 4);
+            $sub = $prod->selling_price * $qty;
+            $tax = (int) round($sub * 0.10);
+            $month = (($cs - 1) % 12) + 1;
+
+            CashSale::firstOrCreate(
+                ['tenant_id' => $tenantId, 'sale_number' => sprintf('CS-2026-%05d', $cs)],
+                [
+                    'customer_id' => $cs % 3 === 0 ? null : $cust->id,
+                    'product_id' => $prod->id,
+                    'sale_date' => sprintf('2026-%02d-%02d', $month, min(28, 5 + ($cs % 20))),
+                    'customer_name' => $cs % 3 === 0 ? 'Walk-in Retail Client' : $cust->name,
+                    'item_description' => $prod->name,
+                    'quantity' => $qty,
+                    'unit_price' => $prod->selling_price,
+                    'tax_amount' => $tax,
+                    'total_amount' => $sub + $tax,
+                    'payment_method' => $cashPayMethods[$cs % count($cashPayMethods)],
+                    'status' => $cs === 24 ? CashSale::STATUS_VOIDED : CashSale::STATUS_COMPLETED,
+                    'created_by' => $admin?->id,
+                ]
+            );
+        }
+
+        // 6. Seed 20 Delivery Notes linked to Sales Orders
+        $carriers = ['FedEx Freight', 'DHL Express', 'UPS Logistics', 'Internal Fleet'];
+        $dnStatuses = [DeliveryNote::STATUS_DELIVERED, DeliveryNote::STATUS_DELIVERED, DeliveryNote::STATUS_IN_TRANSIT, DeliveryNote::STATUS_PREPARING];
+        for ($d = 1; $d <= 20; $d++) {
+            $ord = $ordersList->isNotEmpty() ? $ordersList[$d % $ordersList->count()] : null;
+            $cust = $ord ? Customer::withoutGlobalScopes()->find($ord->customer_id) : $customers[$d % count($customers)];
+            $st = $dnStatuses[$d % count($dnStatuses)];
+            $dDate = sprintf('2026-%02d-%02d', (($d - 1) % 12) + 1, min(27, 4 + $d));
+
+            DeliveryNote::firstOrCreate(
+                ['tenant_id' => $tenantId, 'delivery_number' => sprintf('DN-2026-%05d', $d)],
+                [
+                    'customer_id' => $cust->id,
+                    'sales_order_id' => $ord?->id,
+                    'warehouse_id' => $warehouse?->id,
+                    'delivery_date' => $dDate,
+                    'shipping_address' => $cust->billing_address ?? '450 Market St, San Francisco, CA',
+                    'carrier' => $carriers[$d % count($carriers)],
+                    'tracking_number' => sprintf('TRK-26%06d', 100400 + $d * 57),
+                    'items_count' => 2 + ($d % 8),
+                    'status' => $st,
+                    'delivered_at' => $st === DeliveryNote::STATUS_DELIVERED ? $dDate.' 16:30:00' : null,
+                ]
+            );
         }
     }
 }

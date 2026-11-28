@@ -11,10 +11,15 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 use Modules\Inventory\Models\Product;
 use Modules\Payments\Models\Payment;
+use Modules\Sales\Models\CashSale;
+use Modules\Sales\Models\CreditNote;
 use Modules\Sales\Models\Customer;
+use Modules\Sales\Models\DeliveryNote;
 use Modules\Sales\Models\Invoice;
+use Modules\Sales\Models\RecurringInvoice;
 use Modules\Sales\Models\SalesOrder;
 use Modules\Sales\Models\SalesOrderItem;
+use Modules\Sales\Models\SalesQuote;
 
 class SalesDashboardController extends Controller
 {
@@ -30,6 +35,8 @@ class SalesDashboardController extends Controller
             Invoice::STATUS_PAID,
             Invoice::STATUS_OVERDUE,
         ])->sum('total_amount');
+
+        $cashSalesTotal = (int) CashSale::where('status', CashSale::STATUS_COMPLETED)->sum('total_amount');
 
         $paidTotal = (int) Invoice::whereIn('status', [
             Invoice::STATUS_ISSUED,
@@ -53,13 +60,20 @@ class SalesDashboardController extends Controller
             'orders_count' => SalesOrder::count(),
             'open_orders' => $openOrdersCount,
             'open_invoices' => $openInvoicesCount,
-            'invoiced_revenue' => $invoicedTotal,
-            'paid_total' => $paidTotal,
+            'invoiced_revenue' => $invoicedTotal + $cashSalesTotal,
+            'paid_total' => $paidTotal + $cashSalesTotal,
             'outstanding_receivables' => max(0, $invoicedTotal - $paidTotal),
             'collection_pct' => $invoicedTotal > 0 ? min(100, (int) round(($paidTotal / $invoicedTotal) * 100)) : 0,
+            'quotes_count' => SalesQuote::count(),
+            'quotes_converted' => SalesQuote::where('status', SalesQuote::STATUS_CONVERTED)->count(),
+            'recurring_active' => RecurringInvoice::where('status', RecurringInvoice::STATUS_ACTIVE)->count(),
+            'credit_notes_total' => (int) CreditNote::whereIn('status', [CreditNote::STATUS_ISSUED, CreditNote::STATUS_APPLIED])->sum('amount'),
+            'cash_sales_total' => $cashSalesTotal,
+            'deliveries_delivered' => DeliveryNote::where('status', DeliveryNote::STATUS_DELIVERED)->count(),
+            'deliveries_total' => DeliveryNote::count(),
         ];
 
-        // Monthly Revenue Trends (Jan-Dec for selected year)
+        // Monthly Revenue Trends (Jan-Dec for selected year: Invoices + Cash Sales)
         $months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
         $monthlyRevenue = array_fill(0, 12, 0.0);
 
@@ -73,6 +87,16 @@ class SalesDashboardController extends Controller
             $monthlyRevenue[$mIdx] += round(((int) $inv->total_amount) / 100, 2);
         }
 
+        $yearCashSales = CashSale::query()
+            ->whereYear('sale_date', $year)
+            ->where('status', CashSale::STATUS_COMPLETED)
+            ->get(['sale_date', 'total_amount']);
+
+        foreach ($yearCashSales as $cs) {
+            $mIdx = (int) Carbon::parse($cs->sale_date)->month - 1;
+            $monthlyRevenue[$mIdx] += round(((int) $cs->total_amount) / 100, 2);
+        }
+
         // Top 5 Customers by Billed Revenue
         $topCustomers = Invoice::query()
             ->select('customer_id', DB::raw('SUM(total_amount) as total_billed'), DB::raw('COUNT(*) as invoices_count'))
@@ -82,7 +106,7 @@ class SalesDashboardController extends Controller
             ->take(5)
             ->get();
 
-        // Top 5 Selling Products (from sales_order_items joined to products, fallback to catalog products)
+        // Top 5 Selling Products
         $topProducts = SalesOrderItem::query()
             ->leftJoin('products', 'sales_order_items.product_id', '=', 'products.id')
             ->select(
@@ -128,10 +152,10 @@ class SalesDashboardController extends Controller
             ->take(5)
             ->get();
 
-        // Recent Sales Activity (Unified Invoices + Sales Orders)
+        // Recent Sales Activity (Invoices + Sales Orders + Sales Quotes + Credit Notes)
         $invActivities = Invoice::with('customer:id,name')
             ->latest('invoice_date')
-            ->take(5)
+            ->take(3)
             ->get()
             ->map(fn (Invoice $inv): array => [
                 'code' => $inv->invoice_number,
@@ -144,7 +168,7 @@ class SalesDashboardController extends Controller
 
         $ordActivities = SalesOrder::with('customer:id,name')
             ->latest('order_date')
-            ->take(5)
+            ->take(3)
             ->get()
             ->map(fn (SalesOrder $ord): array => [
                 'code' => $ord->order_number,
@@ -155,8 +179,36 @@ class SalesDashboardController extends Controller
                 'status' => $ord->status,
             ]);
 
+        $quoteActivities = SalesQuote::with('customer:id,name')
+            ->latest('quote_date')
+            ->take(2)
+            ->get()
+            ->map(fn (SalesQuote $qt): array => [
+                'code' => $qt->quote_number,
+                'type' => 'Sales Quote',
+                'customer' => $qt->customer?->name ?? '-',
+                'amount' => (int) $qt->total_amount,
+                'date' => $qt->quote_date,
+                'status' => $qt->status,
+            ]);
+
+        $cnActivities = CreditNote::with('customer:id,name')
+            ->latest('issue_date')
+            ->take(2)
+            ->get()
+            ->map(fn (CreditNote $cn): array => [
+                'code' => $cn->credit_note_number,
+                'type' => 'Credit Note',
+                'customer' => $cn->customer?->name ?? '-',
+                'amount' => (int) $cn->amount,
+                'date' => $cn->issue_date,
+                'status' => $cn->status,
+            ]);
+
         $recentActivity = $invActivities
             ->concat($ordActivities)
+            ->concat($quoteActivities)
+            ->concat($cnActivities)
             ->sortByDesc(fn (array $row) => $row['date']?->timestamp ?? 0)
             ->take(8)
             ->values();
